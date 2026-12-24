@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คลังเอกสารจากไลน์</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17211d;--soft:#5b6a63;--line:#d9e0dc;--main:#0b6b4f;--main-soft:#e3f1eb;--warn:#8a4b00;--warn-soft:#fdf0dc;--bad:#a3261d}
+@media (prefers-color-scheme:dark){:root{--bg:#111715;--card:#1b2320;--ink:#e8efeb;--soft:#a0afa8;--line:#33403a;--main:#5cc9a1;--main-soft:#1d3a30;--warn:#f0bd74;--warn-soft:#3a2b14;--bad:#ff9a90}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 16px 64px}
+h1{font-size:20px;margin:0}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:17px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+button.main{background:var(--main);border-color:var(--main);color:var(--card);font-weight:600}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.find{display:grid;grid-template-columns:1fr auto;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bar button[aria-pressed=true]{background:var(--main-soft);border-color:var(--main);font-weight:600}
+.bar select{width:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.meta{color:var(--soft);font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0}
+.bad{color:var(--bad)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--bg);padding:12px;border-radius:8px;margin:8px 0}
+label{display:block;margin:12px 0}
+label.pick{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+label.pick input{width:20px;height:20px;margin-top:3px;flex:none}
+.login{max-width:380px;margin:12vh auto 0}
+.code{font-size:32px;letter-spacing:6px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <form id="login" class="card login" hidden>
+    <h1>คลังเอกสารจากไลน์</h1>
+    <label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="main">เข้าสู่ระบบ</button>
+    <p id="loginMsg" class="bad" role="alert"></p>
+  </form>
+
+  <section id="app" hidden>
+    <div class="top"><h1>คลังเอกสารจากไลน์</h1><button id="openSet">ตั้งค่า</button></div>
+    <form id="find" class="find" role="search">
+      <input id="q" type="search" aria-label="คำค้น" placeholder="เช่น แมลง, สคร.8, ประชุม ธันวาคม">
+      <button class="main">ค้นหา</button>
+    </form>
+    <div class="bar" id="views">
+      <button data-v="" aria-pressed="true">ทั้งหมด</button>
+      <button data-v="upcoming" aria-pressed="false">กำลังจะถึง</button>
+      <button data-v="files" aria-pressed="false">มีไฟล์</button>
+      <button data-v="check" aria-pressed="false">ต้องตรวจ</button>
+      <select id="cat" aria-label="หมวด"><option value="">ทุกหมวด</option></select>
+    </div>
+    <p id="count" class="meta" role="status"></p>
+    <div id="list"></div>
+    <button id="more" hidden>ดูเพิ่ม</button>
+  </section>
+
+  <section id="set" hidden>
+    <div class="top"><h1>ตั้งค่า</h1><button id="closeSet">กลับหน้าค้นหา</button></div>
+
+    <form id="fLine" class="card">
+      <h2>1. เชื่อมต่อ LINE</h2>
+      <p id="lineState" class="meta"></p>
+      <label>Channel access token<input id="lineToken" type="password" autocomplete="off"></label>
+      <button class="main">บันทึกและเชื่อมต่อ</button>
+      <p class="msg" role="status"></p>
+    </form>
+
+    <form id="fPair" class="card">
+      <h2>2. จับคู่บัญชี LINE ของคุณ</h2>
+      <p id="pairState" class="meta"></p>
+      <p>บอทรับข้อมูลจากบัญชีที่จับคู่ไว้บัญชีเดียว กดขอรหัส แล้วพิมพ์รหัสส่งในแชทของบอทภายใน 15 นาที</p>
+      <button class="main">ขอรหัสจับคู่</button>
+      <p class="msg" role="status"></p>
+    </form>
+
+    <form id="fAi" class="card">
+      <h2>3. เลือก AI ที่ใช้แยกข้อมูล</h2>
+      <label class="pick"><input type="radio" name="ai" value="gemini"><span><b>Gemini</b> มีโควตาฟรี<br><span class="meta">แบบฟรี Google อาจนำข้อความไปพัฒนาบริการและให้คนอ่านได้</span></span></label>
+      <label class="pick"><input type="radio" name="ai" value="claude-haiku-5-5"><span><b>Claude Haiku</b> เสียเงิน ราคาต่ำสุดของ Claude</span></label>
+      <label class="pick"><input type="radio" name="ai" value="claude-opus-5-6"><span><b>Claude Opus</b> เสียเงิน ราคาต่อข้อความประมาณ 40 เท่าของ Haiku</span></label>
+      <label class="pick"><input type="radio" name="ai" value="none"><span><b>ไม่ใช้ AI</b> ฟรี แยกวันที่และลิงก์ได้ แต่ชื่อเรื่องอาจไม่ตรง และไม่แยกผู้จัด</span></label>
+      <label>คีย์ Gemini <span id="gState" class="meta"></span><input id="geminiKey" type="password" autocomplete="off"></label>
+      <label>คีย์ Claude <span id="cState" class="meta"></span><input id="claudeKey" type="password" autocomplete="off"></label>
+      <label>รุ่นของ Gemini<input id="geminiModel" autocomplete="off"></label>
+      <label class="pick"><input type="checkbox" id="aiFiles"><span>ให้ AI อ่านข้อความในไฟล์และรูปด้วย<br><span class="meta">ปิดไว้เพราะเกียรติบัตรมีชื่อบุคคล ถึงปิดก็ยังค้นข้อความในไฟล์ได้</span></span></label>
+      <p class="meta">รหัสเข้าประชุม เลขบัตรประชาชน เบอร์โทร และลิงก์เต็มที่ระบบตรวจพบจะถูกซ่อนก่อนส่งให้ AI</p>
+      <button class="main">บันทึกและทดสอบ</button>
+      <p class="msg" role="status"></p>
+    </form>
+
+    <form id="fPw" class="card">
+      <h2>เปลี่ยนรหัสผ่าน</h2>
+      <label>รหัสผ่านเดิม<input id="oldPw" type="password" autocomplete="current-password" required></label>
+      <label>รหัสผ่านใหม่ (10 ตัวขึ้นไป)<input id="newPw" type="password" minlength="10" autocomplete="new-password" required></label>
+      <div class="row"><button class="main">เปลี่ยนรหัสผ่าน</button><button type="button" id="logout">ออกจากระบบ</button></div>
+      <p class="msg" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<script>
+// ลิงก์ Web app จาก Apps Script (ไม่ใช่ความลับ ข้อมูลทั้งหมดต้องใส่รหัสผ่านก่อน)
+var BACKEND = 'https://script.google.com/macros/s/AKfycbxzin3HD7ctaa97cIdgr8k0w36X7lC_VKRL08EE02adIanJzKCqNWDPQELysz4umBUb/exec';
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'linebot-docs-token'; // เว็บอื่นใน github.io เดียวกันใช้ localStorage ร่วมกัน จึงต้องตั้งชื่อเฉพาะ
+  var token = '';
+  try { token = localStorage.getItem(KEY) || ''; } catch (e) { token = ''; }
+  var view = '', shown = 0, seq = 0;
+
+  function keep(t) {
+    token = t;
+    try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) { /* เบราว์เซอร์ไม่ให้จำ ต้องล็อกอินใหม่เมื่อเปิดหน้าอีกครั้ง */ }
+  }
+  function page(name) { ['login', 'app', 'set'].forEach(function (p) { $(p).hidden = p !== name; }); }
+
+  // เรียกฟังก์ชันใน Code.gs
+  function call(fn) {
+    var args = [].slice.call(arguments, 1);
+    // ไม่ตั้ง Content-Type เพื่อให้เบราว์เซอร์ไม่ส่งคำขอ OPTIONS ซึ่ง Apps Script ตอบไม่ได้
+    return fetch(BACKEND + '?api=1', { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error('ติดต่อระบบหลังบ้านไม่ได้ ตรวจอินเทอร์เน็ต หรือวาง Code.gs ใหม่แล้ว Deploy เป็น New version'); })
+      .then(function (r) {
+        if (r.ok) return r.result;
+        if (r.error !== 'LOGIN') throw new Error(r.error);
+        keep('');
+        page('login');
+        $('loginMsg').textContent = 'กรุณาเข้าสู่ระบบใหม่';
+        throw new Error('กรุณาเข้าสู่ระบบใหม่');
+      });
+  }
+
+  function el(tag, props) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { n[k] = props[k]; });
+    [].slice.call(arguments, 2).forEach(function (c) { if (c) n.append(c); });
+    return n;
+  }
+  function busy(btn, p) {
+    btn.disabled = true;
+    return p.finally(function () { btn.disabled = false; });
+  }
+
+  // ---------- ค้นหา
+  function load(more) {
+    var my = ++seq;
+    if (!more) shown = 0;
+    $('count').textContent = 'กำลังค้นหา...';
+    return call('webSearch', token, { text: $('q').value, view: view, category: $('cat').value, from: shown }).then(function (r) {
+      if (my !== seq) return;
+      if ($('cat').options.length === 1) r.categories.forEach(function (c) { $('cat').append(new Option(c, c)); });
+      if (!more) $('list').replaceChildren();
+      r.items.forEach(function (i) { $('list').append(card(i)); });
+      shown += r.items.length;
+      $('count').textContent = r.total ? 'พบ ' + r.total + ' รายการ'
+        : ($('q').value || view || $('cat').value ? 'ไม่พบรายการ ลองใช้คำสั้นลง หรือกดทั้งหมด' : 'ยังไม่มีรายการ ส่งต่อข้อความหรือไฟล์เข้าบอทได้เลย');
+      $('more').hidden = shown >= r.total;
+    }).catch(function (e) { if (my === seq) $('count').textContent = e.message; });
+  }
+
+  function card(r) {
+    var c = el('article', { className: 'card' });
+    var dl = el('dl');
+    [['วันที่', r.dateText], ['ผู้จัด', r.organizer], ['สถานที่', r.place], ['สรุป', r.summary]].forEach(function (x) {
+      if (x[1]) dl.append(el('dt', { textContent: x[0] }), el('dd', { textContent: x[1] }));
+    });
+    r.secrets.forEach(function (s) {
+      var v = el('span', { textContent: '••••••' });
+      var b = el('button', { textContent: 'แสดง', type: 'button' });
+      b.setAttribute('aria-label', 'แสดง ' + s.label);
+      b.onclick = function () { v.textContent = s.value; b.remove(); };
+      dl.append(el('dt', { textContent: s.label }), el('dd', {}, v, ' ', b));
+    });
+    var links = el('div', { className: 'row' });
+    r.links.forEach(function (l) {
+      if (/^https?:\/\//i.test(l.url)) links.append(el('a', { className: 'btn', target: '_blank', href: l.url, rel: 'noopener noreferrer', textContent: l.label }));
+    });
+    var msg = el('p', { className: 'bad' });
+    msg.setAttribute('role', 'status');
+    if (r.file) {
+      var dlb = el('button', { textContent: 'ดาวน์โหลดไฟล์', className: 'main' });
+      dlb.onclick = function () {
+        msg.textContent = '';
+        busy(dlb, call('webFile', token, r.id).then(saveFile)).catch(function (e) { msg.textContent = e.message; });
+      };
+      links.append(dlb, el('a', { className: 'btn', target: '_blank', href: r.fileUrl, rel: 'noopener noreferrer', textContent: 'เปิดใน Drive' }));
+    }
+    var raw = r.raw ? el('details', {}, el('summary', { textContent: r.file ? 'ข้อความที่อ่านได้จากไฟล์' : 'ข้อความต้นฉบับ' }),
+      el('pre', { textContent: r.raw }), r.cut ? el('p', { className: 'meta', textContent: 'ไฟล์ยาว เก็บข้อความไว้ค้นเฉพาะ 15,000 ตัวอักษรแรก' }) : null) : null;
+
+    var edit = el('button', { textContent: 'แก้ไข' });
+    var redo = el('button', { textContent: 'แยกใหม่' });
+    var del = el('button', { textContent: 'ลบ', className: 'danger' });
+    edit.onclick = function () { c.replaceWith(editor(r)); };
+    redo.onclick = function () {
+      msg.textContent = '';
+      busy(redo, call('webReanalyze', token, r.id).then(function () { return load(); })).catch(function (e) { msg.textContent = e.message; });
+    };
+    del.onclick = function () {
+      if (!del.dataset.sure) {
+        del.dataset.sure = '1';
+        del.textContent = 'ยืนยันลบ';
+        setTimeout(function () { delete del.dataset.sure; del.textContent = 'ลบ'; }, 5000);
+        return;
+      }
+      busy(del, call('webDelete', token, r.id).then(function () { return load(); })).catch(function (e) { msg.textContent = e.message; });
+    };
+    c.append(
+      el('p', { className: 'meta', style: 'margin:0', textContent: r.category + ' · รับเมื่อ ' + r.atText + ' · แยกโดย ' + r.by }),
+      el('h3', { textContent: r.title || 'กำลังแยกข้อมูล' }));
+    if (r.check) c.append(el('div', { className: 'warn', textContent: 'โปรดตรวจ: ' + r.check }));
+    c.append(dl, links);
+    if (raw) c.append(el('div', { style: 'margin-top:12px' }, raw));
+    c.append(el('div', { className: 'row' }, edit, redo, del), msg);
+    return c;
+  }
+
+  function saveFile(f) {
+    var s = atob(f.data), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    var u = URL.createObjectURL(new Blob([b], { type: f.mime }));
+    var a = el('a', { href: u, download: f.name, target: '_self' });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  }
+
+  function editor(r) {
+    var f = el('form', { className: 'card' });
+    var inputs = {};
+    var cat = el('select');
+    [].slice.call($('cat').options, 1).forEach(function (o) { cat.append(new Option(o.value, o.value, false, o.value === r.category)); });
+    inputs.category = cat;
+    f.append(el('label', {}, 'หมวด', cat));
+    [['title', 'เรื่อง'], ['organizer', 'ผู้จัด'], ['date', 'วันที่'], ['time', 'เวลา'], ['place', 'สถานที่/ช่องทาง'], ['summary', 'สรุป']].forEach(function (x) {
+      inputs[x[0]] = el(x[0] === 'summary' ? 'textarea' : 'input', { value: r[x[0]] || '' });
+      if (x[0] === 'date') { inputs.date.type = 'date'; inputs.date.value = r.date || ''; }
+      f.append(el('label', {}, x[1], inputs[x[0]]));
+    });
+    var save = el('button', { className: 'main', textContent: 'บันทึก' });
+    var cancel = el('button', { type: 'button', textContent: 'ยกเลิก' });
+    var msg = el('p', { className: 'bad' });
+    cancel.onclick = function () { f.replaceWith(card(r)); };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var ch = {};
+      Object.keys(inputs).forEach(function (k) { ch[k] = inputs[k].value; });
+      busy(save, call('webEdit', token, r.id, ch).then(function () { return load(); })).catch(function (err) { msg.textContent = err.message; });
+    };
+    f.append(el('div', { className: 'row' }, save, cancel), msg);
+    return f;
+  }
+
+  // ---------- ตั้งค่า
+  function settings() {
+    return call('webGetSettings', token).then(function (s) {
+      document.querySelector('input[name=ai][value="' + s.ai + '"]').checked = true;
+      $('aiFiles').checked = s.aiFiles;
+      $('geminiModel').value = s.geminiModel;
+      $('gState').textContent = s.hasGemini ? '(ใส่ไว้แล้ว เว้นว่างได้)' : '(ยังไม่ได้ใส่)';
+      $('cState').textContent = s.hasClaude ? '(ใส่ไว้แล้ว เว้นว่างได้)' : '(ยังไม่ได้ใส่)';
+      $('lineState').textContent = s.hasLine ? 'ใส่โทเค็นไว้แล้ว เว้นว่างได้ถ้าไม่เปลี่ยน' : 'ยังไม่ได้ใส่โทเค็น';
+      $('pairState').textContent = s.paired ? 'จับคู่แล้ว ขอรหัสใหม่ได้ถ้าเปลี่ยนบัญชี' : 'ยังไม่ได้จับคู่';
+      page('set');
+      scrollTo(0, 0);
+    }).catch(function (e) { $('count').textContent = e.message; });
+  }
+  function form(id, run) {
+    $(id).onsubmit = function (e) {
+      e.preventDefault();
+      var m = this.querySelector('.msg');
+      m.className = 'msg';
+      m.textContent = 'กำลังทำงาน...';
+      busy(this.querySelector('button.main'), run(m)).catch(function (err) { m.className = 'msg bad'; m.textContent = err.message; });
+    };
+  }
+  form('fLine', function (m) {
+    return call('webConnectLine', token, $('lineToken').value, BACKEND, location.origin + location.pathname).then(function (t) { $('lineToken').value = ''; m.textContent = t; });
+  });
+  form('fPair', function (m) {
+    return call('webPairCode', token).then(function (c) { m.replaceChildren(el('span', { className: 'code', textContent: c })); });
+  });
+  form('fAi', function (m) {
+    return call('webSaveSettings', token, {
+      ai: document.querySelector('input[name=ai]:checked').value, aiFiles: $('aiFiles').checked,
+      geminiKey: $('geminiKey').value, claudeKey: $('claudeKey').value, geminiModel: $('geminiModel').value
+    }).then(function (t) { $('geminiKey').value = $('claudeKey').value = ''; m.textContent = t; });
+  });
+  form('fPw', function () {
+    return call('webChangePassword', token, $('oldPw').value, $('newPw').value).then(function () {
+      $('fPw').reset();
+      $('fPw').querySelector('.msg').textContent = '';
+      keep('');
+      page('login');
+      $('loginMsg').textContent = 'เปลี่ยนรหัสผ่านแล้ว เข้าสู่ระบบด้วยรหัสใหม่';
+    });
+  });
+
+  $('login').onsubmit = function (e) {
+    e.preventDefault();
+    $('loginMsg').textContent = '';
+    busy(this.querySelector('button'), call('webLogin', $('pw').value).then(function (t) {
+      $('pw').value = '';
+      keep(t);
+      page('app');
+      return load();
+    })).catch(function (err) { $('loginMsg').textContent = err.message; });
+  };
+  $('logout').onclick = function () { call('webLogout', token).catch(function () {}).then(function () { keep(''); page('login'); }); };
+  $('find').onsubmit = function (e) { e.preventDefault(); load(); };
+  $('cat').onchange = function () { load(); };
+  $('more').onclick = function () { busy(this, load(true)); };
+  $('openSet').onclick = function () { busy(this, settings()); };
+  $('closeSet').onclick = function () { page('app'); load(); };
+  [].forEach.call($('views').querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      view = b.dataset.v;
+      [].forEach.call($('views').querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      load();
+    };
+  });
+
+  if (token) { page('app'); load(); } else {
+    page('login');
+    call('webStatus').then(function (s) {
+      if (!s.ready) $('loginMsg').textContent = 'ยังไม่ได้ติดตั้งระบบหลังบ้าน ให้กด Run ฟังก์ชัน setup ใน Apps Script ก่อน';
+    }).catch(function (e) { $('loginMsg').textContent = e.message; });
+  }
+})();
+</script>
+</body>
+</html>
