@@ -100,7 +100,7 @@ label.pick input{width:20px;height:20px;margin-top:3px;flex:none}
       <label>คีย์ Claude <span id="cState" class="meta"></span><input id="claudeKey" type="password" autocomplete="off"></label>
       <label>รุ่นของ Gemini<input id="geminiModel" autocomplete="off"></label>
       <label class="pick"><input type="checkbox" id="aiFiles"><span>ให้ AI อ่านข้อความในไฟล์และรูปด้วย<br><span class="meta">ปิดไว้เพราะเกียรติบัตรมีชื่อบุคคล ถึงปิดก็ยังค้นข้อความในไฟล์ได้</span></span></label>
-      <p class="meta">รหัสเข้าประชุม เลขบัตรประชาชน เบอร์โทร และลิงก์เต็มที่ระบบตรวจพบจะถูกซ่อนก่อนส่งให้ AI</p>
+      <p class="meta">รหัสเข้าประชุมที่ระบบตรวจพบจะไม่ถูกเก็บ ส่วน Meeting ID เลขบัตรประชาชน เบอร์โทร และลิงก์เต็มจะถูกซ่อนก่อนส่งให้ AI</p>
       <button class="main">บันทึกและทดสอบ</button>
       <p class="msg" role="status"></p>
     </form>
@@ -190,6 +190,11 @@ var BACKEND = 'https://script.google.com/macros/s/AKfycbxzin3HD7ctaa97cIdgr8k0w3
       b.onclick = function () { v.textContent = s.value; b.remove(); };
       dl.append(el('dt', { textContent: s.label }), el('dd', {}, v, ' ', b));
     });
+    if (r.dropped && r.dropped.length) {
+      dl.append(el('dt', { textContent: 'รหัส' }), el('dd', { textContent: r.file
+        ? 'ไม่ได้เก็บไว้ในข้อความ แต่ในตัวไฟล์ยังมี (' + r.dropped.join(', ') + ')'
+        : 'ไม่ได้เก็บไว้ ดูในข้อความเดิมในไลน์ (' + r.dropped.join(', ') + ')' }));
+    }
     var links = el('div', { className: 'row' });
     r.links.forEach(function (l) {
       if (/^https?:\/\//i.test(l.url)) links.append(el('a', { className: 'btn', target: '_blank', href: l.url, rel: 'noopener noreferrer', textContent: l.label }));
@@ -204,7 +209,7 @@ var BACKEND = 'https://script.google.com/macros/s/AKfycbxzin3HD7ctaa97cIdgr8k0w3
       };
       links.append(dlb, el('a', { className: 'btn', target: '_blank', href: r.fileUrl, rel: 'noopener noreferrer', textContent: 'เปิดใน Drive' }));
     }
-    var raw = r.raw ? el('details', {}, el('summary', { textContent: r.file ? 'ข้อความที่อ่านได้จากไฟล์' : 'ข้อความต้นฉบับ' }),
+    var raw = r.raw ? el('details', {}, el('summary', { textContent: r.file ? 'ข้อความที่อ่านได้จากไฟล์' : 'ข้อความที่ได้รับ' }),
       el('pre', { textContent: r.raw }), r.cut ? el('p', { className: 'meta', textContent: 'ไฟล์ยาว เก็บข้อความไว้ค้นเฉพาะ 15,000 ตัวอักษรแรก' }) : null) : null;
 
     var edit = el('button', { textContent: 'แก้ไข' });
